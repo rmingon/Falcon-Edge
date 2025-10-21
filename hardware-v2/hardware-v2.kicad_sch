@@ -13104,6 +13104,28 @@
 			)
 		)
 	)
+	(global_label "IO28"
+		(shape input)
+		(at 177.8 193.04 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "65eb664b-9443-462c-82d1-9e35f9e0d699")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.4605 193.04 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "IO37"
 		(shape input)
 		(at 386.08 153.67 0)
@@ -13166,6 +13188,28 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "IO30"
+		(shape input)
+		(at 177.8 198.12 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "6e5b4466-0d9f-4908-bdc9-6d5c4894eab4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.4605 198.12 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
 				(hide yes)
 			)
 		)
@@ -13742,6 +13786,28 @@
 			)
 		)
 	)
+	(global_label "IO24"
+		(shape input)
+		(at 177.8 190.5 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "aa4e9734-8158-4ae8-9dda-d9aedcd63ed6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.4605 190.5 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
 	(global_label "DIO0"
 		(shape input)
 		(at 184.15 102.87 0)
@@ -14085,6 +14151,28 @@
 		(uuid "cd2c01b8-283b-4ade-aab0-c90647d6fdec")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 350.6191 217.17 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+				(hide yes)
+			)
+		)
+	)
+	(global_label "IO40"
+		(shape input)
+		(at 177.8 195.58 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "cebdf353-1150-4b01-bfa5-89b4d44948df")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 170.4605 195.58 0)
 			(effects
 				(font
 					(size 1.27 1.27)
