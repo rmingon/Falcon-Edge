@@ -1,144 +1,161 @@
-# FALCON-EDGE — An Open-Source Flying-Wing with an ESP32 Flight Computer
+<div align="center">
 
-This repository contains hardware designs, documentation, and code for an aircraft project.
+# Falcon-Edge
 
-### New light version 400g instead of 800g
+**An open hardware flying wing, built around its own flight computer.**
 
-![Falcon-Edge light](./light.png)
+A 400 g airframe, a custom ESP32 board and the firmware that ties them together.
 
-![Falcon-Edge render](./global.png)
+![MCU](https://img.shields.io/badge/MCU-ESP32-e7352c?style=flat-square)
+![Firmware](https://img.shields.io/badge/firmware-ESP--IDF%20%2B%20FreeRTOS-00979d?style=flat-square)
+![Telemetry](https://img.shields.io/badge/telemetry-LoRa%20%2B%20Wi--Fi%20LR-6f42c1?style=flat-square)
+![Hardware](https://img.shields.io/badge/hardware-KiCad%209-314cb0?style=flat-square)
+![License](https://img.shields.io/badge/license-CERN--OHL--S%20v2-555?style=flat-square)
+![Status](https://img.shields.io/badge/status-in%20development-d4a017?style=flat-square)
 
-Falcon-Edge is a compact flying-wing airframe with a custom **ESP32-based flight computer**.  
-This repo contains the **KiCad hardware project** and **3D CAD** needed to print, assemble, and fly your own Falcon-Edge.
+<img src="light.png" alt="Render of the Falcon-Edge light airframe" width="100%">
 
----
+[Flight computer](#flight-computer) · [Firmware](#firmware) · [Airframe](#airframe) · [Getting started](#getting-started) · [Status](#status) · [Hackaday.io](https://hackaday.io/project/203901)
 
-## Highlights
-
-- **Airframe**
-
-  - 3D-printable center pod with **top and bottom service hatches** for fast access.
-  - Designed for clean airflow over the pod; embedded antenna keep-out zone.
-  - Uses off-the-shelf wing cores/foam or your own prints.
-
-- **Avionics (KiCad)**
-  - **ESP32-WROOM** module as the main controller (Wi-Fi/BLE for ground testing & logs).
-  - **IMU:** MPU-6050 6-axis.
-  - **Baro:** BMP280.
-  - **GNSS header** for a u-blox NEO-style GPS module.
-  - **Power:** AMS1117 regulators (3V3/5V) and dedicated servo power planes/decoupling.
-  - **Programming:** UART header with EN/BOOT auto-reset circuitry.
-  - **RF/Telemetry:** LoRa with edge SMA/U.FL footprint for an external antenna.
-
-> See the schematic for exact pin mapping and connector naming.
+</div>
 
 ---
 
-## 📂 Repository Layout
+## Why
 
-hardware/ # KiCad project (.kicad_pro, .kicad_pcb, .kicad_sch, etc.)
-cad/ # 3D parts for the center pod, hatches, and mounting (STLs/STEP)
-images/ # Renders and board views used in this README (optional)
+Most DIY wings start from an off-the-shelf autopilot and a foam kit. Falcon-Edge
+starts from a blank schematic: the board, the control loops and the airframe are
+designed together, and all the electronics and code are open.
 
-(If you keep everything at the repo root, this README references the images there by filename.)
+- **One board** carries the ESP32, the inertial and pressure sensors, the LoRa radio and the power supplies.
+- **Two radio links**: LoRa for range, Wi-Fi Long Range for rate.
+- **Half the weight**: the light airframe comes down from 800 g to 400 g.
+- **Quick to service**: hatches give access to the battery, the connectors and the board.
 
----
+## Flight computer
 
-## 🛠️ Getting Started
+<img src="3d.png" alt="3D render of the flight computer" width="70%">
 
-### 1) Hardware (KiCad)
+| | |
+| --- | --- |
+| **MCU** | ESP32-WROOM-32, dual core, Wi-Fi and Bluetooth |
+| **IMU** | MPU-6050, 6 axes |
+| **Barometer** | BMP280 |
+| **Radio** | RFM95W LoRa module, 868 MHz, edge SMA connector |
+| **GNSS** | UART header for an external receiver |
+| **Outputs** | Two elevon servos and one ESC, 50 Hz PWM |
+| **USB** | CH340C bridge with automatic reset into the bootloader |
+| **PCB** | 4 layers, KiCad 9 |
 
-- Open with **KiCad 8.x** or newer.
-- Files:
-  - `hardware.kicad_pro` – project
-  - `hardware.kicad_sch` – schematic
-  - `hardware.kicad_pcb` – PCB layout
-- Generate Gerbers/BoM as usual and order from your preferred fab.
+<details>
+<summary><b>Layout and schematic</b></summary>
 
-**Board preview**
-![PCB top](./pcb.png)
+![PCB layout](pcb.png)
 
-**Schematic overview**
-![Schematic](./schematic.png)
+![Schematic](schematic.png)
 
-### 2) Print & Fit the Pod
+</details>
 
-- Recommended: **PETG** or **ABS** for the pod & hatches (heat-tolerant in the sun).
-- Use heat-set **M3 inserts** for the hatch screws and board standoffs.
-- Verify antenna **keep-out** in the pod before final mounting.
+### Companion boards
 
-**Top hatch opening**
-![Top hatch opening](./top-window.png)
+| Folder | What it is |
+| --- | --- |
+| [`hardware/`](hardware) | The flight computer above |
+| [`hardware-v2/`](hardware-v2) | Next revision, in progress: BMI160 IMU, USB-C, switching regulators |
+| [`position_hardware/`](position_hardware) | Small sensor board: MPU-9250 and BMP280 |
+| [`camera-stabilization_hardware/`](camera-stabilization_hardware) | Camera stabilisation driver: ATmega328PB and ULN2003 |
 
-**Bottom hatch opening**
-![Bottom hatch opening](./bottom-window.png)
+## Firmware
 
-### 3) Wiring (at a glance)
+ESP-IDF and FreeRTOS, about 2,000 lines of C, with a driver for each part.
 
-- **Battery in** → power/battery header near regulators.
-- **GPS** → dedicated UART header / GPS footprint.
-- **Programming** → UART (EN/BOOT accessible).
-- **Telemetry/Radio** → SMA/U.FL at the board edge.
+```mermaid
+flowchart LR
+    S["IMU · compass · barometer<br/>100 Hz"] --> F["Attitude<br/>complementary filter"]
+    F --> P["PID<br/>roll · pitch · yaw · altitude"]
+    P --> M["Elevon mixer"]
+    M --> O["2 servos + ESC"]
+    G["GNSS<br/>10 Hz"] --> T["Telemetry"]
+    F --> T
+    T --> L["LoRa 1 Hz"]
+    T --> W["Wi-Fi LR 5 Hz"]
+    C["LoRa commands<br/>arm · disarm · setpoints"] --> P
+```
 
-> Exact connector names/positions: see the KiCad schematic & silkscreen.
+- **Attitude**: gyro and accelerometer fused by a complementary filter, heading corrected by a tilt-compensated compass
+- **Control**: four PID loops at 100 Hz with anti-windup and clamped outputs
+- **Mixing**: roll and pitch combined on the two elevons, throttle driven by the altitude loop
+- **Arming**: refused until the IMU is calibrated, outputs neutral while disarmed
 
----
+More in the [firmware README](firmware/README.md), the [motor and servo guide](firmware/MOTOR_CONTROL_GUIDE.md) and the [Wi-Fi Long Range guide](firmware/WIFI_LR_GUIDE.md).
 
-## 📸 Gallery
+## Airframe
 
-**3D view of the board**
-![3D board](./3d.png)
+| Standard, 800 g | With an EchoGuard-8 antenna hatch |
+| --- | --- |
+| ![Standard airframe](global.png) | ![Hatch with eight GNSS antennas](plane_gps_module.png) |
 
-**Airframe with pod & hatches**
-![Airframe render](./global.png)
+The hatch on the right carries the eight antennas of
+[EchoGuard-8](https://github.com/rmingon/EchoGuard-8), my GNSS fusion board that
+cross-checks eight receivers and flags interference.
 
----
+<details>
+<summary><b>Inside the pod</b></summary>
 
-## 📏 Design Notes & Decisions
+![Top hatch](top-window.png)
 
-- **ESP32** was chosen for its strong dev-tooling and built-in wireless (great for bench testing/logging).
-- **I²C sensor stack** (MPU-6050 + BMP280) keeps routing simple and expandable.
-- **PCA9685** provides plenty of PWM channels beyond the two elevons (landing gear, camera gimbal, accessories).
-- **Serviceability first:** both hatches allow quick access to battery, connectors, and the main board.
+![Bottom hatch](bottom-window.png)
 
----
+</details>
 
-## 🗺️ Roadmap
+## Getting started
 
-- Flight firmware & mixer (stabilization, RTL, waypointing).
-- Airspeed/Pitot and magnetometer options.
-- On-board logging (SPI flash / SD).
-- CAN/Telemetry radio module footprints.
-- STL release of wing cores/center pod variants.
+**Board**: open `hardware/hardware.kicad_pro` in KiCad 9 or later, then export the
+Gerbers and the BOM for your manufacturer.
 
----
+**Firmware**: plug in the board over USB, then:
 
-## 🤝 Contributing
+```bash
+git clone https://github.com/rmingon/Falcon-Edge.git
+cd Falcon-Edge/firmware
+pio run -t upload
+pio device monitor
+```
 
-PRs and issues are welcome:
+Pins, PID gains and radio settings are in [`firmware/include/config.h`](firmware/include/config.h).
+The firmware expects an HMC5883L compass on the I²C bus.
 
-- Hardware changes: update the KiCad files and include board screenshots.
-- CAD tweaks: include STEP/STL and a short note on print settings.
-- Please attach images when reporting fit or routing problems.
+> [!WARNING]
+> Remove the propeller for every bench test, and set the LoRa frequency allowed in
+> your region before transmitting.
 
----
+## Status
 
-## License Overview
+| | |
+| --- | --- |
+| Flight computer | designed and routed |
+| Firmware | sensors, attitude, control loops, mixer and telemetry written |
+| Flight tests and PID tuning | to do |
+| Hardware v2 | schematic in progress |
+| Airframe CAD files | to be published |
 
-- **Hardware (schematics, PCB, CAD, design files):** CERN-OHL-S-2.0 (see `LICENSE-hardware`)
-- **Documentation, images, drawings, renders:** CC BY 4.0 (see `LICENSE-docs`)
-- **Software / firmware / scripts:** Apache 2.0 (see `LICENSE-code`)
+**Next**: loss-of-signal failsafe, battery monitoring, on-board logging, return to home and waypoints.
 
-## Attribution Requirement
+## Contributing
 
-If you use, modify, or redistribute any part of this project, you **must** give credit as follows:
+Issues and pull requests are welcome. For a hardware change, attach a screenshot
+of the board; for a mechanical one, a photo or a render.
 
-> Based on FalconEgde by Rmingon (https://github.com/rmingon/Falcon-Edge) — Licensed under the corresponding license.
+## License
 
-See `NOTICE` for full details.
+| Part | License |
+| --- | --- |
+| Hardware and CAD | [CERN-OHL-S v2](LICENSE-hardware) |
+| Firmware | [Apache 2.0](LICENSE-code) |
+| Documentation and images | [CC BY 4.0](LICENSE-docs) |
 
----
+If you reuse this project, please credit it as described in [NOTICE](NOTICE):
 
-## 🙏 Credits
+> Based on Falcon-Edge by Ronan Mingon (https://github.com/rmingon/Falcon-Edge)
 
-Designed and built by **RMINGON**.
+Designed by [Ronan Mingon](https://github.com/rmingon).
